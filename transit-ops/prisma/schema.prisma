@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      String   @default("DRIVER") // "ADMIN", "FLEET_MANAGER", "DRIVER", "SAFETY_OFFICER", "FINANCIAL_ANALYST"
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Vehicle {
+  id                 String   @id @default(uuid())
+  registrationNumber String   @unique
+  name               String
+  type               String
+  maxLoadCapacity    Float
+  odometer           Float    @default(0)
+  acquisitionCost    Float
+  status             String   @default("Available") // "Available", "On Trip", "In Shop", "Retired"
+  
+  trips              Trip[]
+  maintenanceLogs    MaintenanceLog[]
+  fuelLogs           FuelLog[]
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Driver {
+  id                 String   @id @default(uuid())
+  name               String
+  licenseNumber      String   @unique
+  licenseCategory    String
+  licenseExpiryDate  DateTime
+  contactNumber      String
+  safetyScore        Float    @default(100.0)
+  status             String   @default("Available") // "Available", "On Trip", "Off Duty", "Suspended"
+  
+  trips              Trip[]
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Trip {
+  id                 String   @id @default(uuid())
+  source             String
+  destination        String
+  cargoWeight        Float
+  plannedDistance    Float
+  revenue            Float    @default(0)
+  status             String   @default("Draft") // "Draft", "Dispatched", "Completed", "Cancelled"
+  
+  vehicleId          String
+  vehicle            Vehicle  @relation(fields: [vehicleId], references: [id])
+  
+  driverId           String
+  driver             Driver   @relation(fields: [driverId], references: [id])
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model MaintenanceLog {
+  id                 String   @id @default(uuid())
+  description        String
+  cost               Float
+  date               DateTime @default(now())
+  status             String   @default("Open") // "Open", "Closed"
+  
+  vehicleId          String
+  vehicle            Vehicle  @relation(fields: [vehicleId], references: [id])
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model FuelLog {
+  id                 String   @id @default(uuid())
+  liters             Float
+  cost               Float
+  date               DateTime @default(now())
+  
+  vehicleId          String
+  vehicle            Vehicle  @relation(fields: [vehicleId], references: [id])
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
